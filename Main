@@ -1,0 +1,131 @@
+#include <iostream>
+#include <vector>
+#include <string>
+#include <cstdlib>
+#include <ctime>
+
+using namespace std;
+
+const int TOTAL_MEDALLIONS = 5;
+
+class Player {
+public:
+    string name;
+    int teamId;
+    bool alive;
+    bool permanentlyEliminated;
+
+    Player(string n, int t) {
+        name = n;
+        teamId = t;
+        alive = true;
+        permanentlyEliminated = false;
+    }
+
+    void respawn() {
+        if (!permanentlyEliminated) {
+            alive = true;
+            cout << name << " has respawned.\n";
+        }
+    }
+
+    void eliminate(bool dominionModeActive) {
+        if (dominionModeActive) {
+            permanentlyEliminated = true;
+            alive = false;
+            cout << name << " has been permanently eliminated and sent to lobby.\n";
+        } else {
+            alive = false;
+            cout << name << " was eliminated but will respawn.\n";
+        }
+    }
+};
+
+class Team {
+public:
+    int id;
+    int medallionsCollected;
+
+    Team(int teamId) {
+        id = teamId;
+        medallionsCollected = 0;
+    }
+
+    bool hasDominion() {
+        return medallionsCollected >= TOTAL_MEDALLIONS;
+    }
+};
+
+class Game {
+private:
+    vector<Player> players;
+    vector<Team> teams;
+    int medallionsRemaining;
+
+public:
+    Game(int teamCount) {
+        medallionsRemaining = TOTAL_MEDALLIONS;
+
+        for (int i = 0; i < teamCount; i++) {
+            teams.push_back(Team(i));
+        }
+    }
+
+    void addPlayer(string name, int teamId) {
+        players.push_back(Player(name, teamId));
+    }
+
+    void spawnMedallions() {
+        srand(time(0));
+        cout << "Spawning " << TOTAL_MEDALLIONS << " medallions randomly on the map...\n";
+    }
+
+    void collectMedallion(int teamId) {
+        if (medallionsRemaining > 0) {
+            teams[teamId].medallionsCollected++;
+            medallionsRemaining--;
+
+            cout << "Team " << teamId << " collected a medallion. Total: "
+                 << teams[teamId].medallionsCollected << endl;
+
+            if (teams[teamId].hasDominion()) {
+                cout << "Team " << teamId << " has collected all medallions and unlocked DOMINION MODE!\n";
+            }
+        }
+    }
+
+    void eliminatePlayer(string name) {
+        for (auto &player : players) {
+            if (player.name == name && !player.permanentlyEliminated) {
+
+                bool dominionActive = teams[player.teamId].hasDominion();
+
+                player.eliminate(dominionActive);
+
+                if (!dominionActive) {
+                    player.respawn();
+                }
+                break;
+            }
+        }
+    }
+};
+
+int main() {
+    Game resistanceGame(2);
+
+    resistanceGame.spawnMedallions();
+
+    resistanceGame.addPlayer("Player1", 0);
+    resistanceGame.addPlayer("Player2", 1);
+
+    resistanceGame.collectMedallion(0);
+    resistanceGame.collectMedallion(0);
+    resistanceGame.collectMedallion(0);
+    resistanceGame.collectMedallion(0);
+    resistanceGame.collectMedallion(0);
+
+    resistanceGame.eliminatePlayer("Player2");
+
+    return 0;
+}
